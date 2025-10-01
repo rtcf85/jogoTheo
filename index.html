@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formas Lógicas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka One', cursive;
+            touch-action: none; /* Previne o scroll do navegador em dispositivos touch */
+        }
+        .shape {
+            width: 80px;
+            height: 80px;
+            cursor: grab;
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease-in-out, top 0.2s ease, left 0.2s ease;
+        }
+        .shape.dragging {
+            transform: scale(1.15);
+            opacity: 0.8;
+            z-index: 1000;
+            cursor: grabbing;
+            transition: transform 0.2s ease-in-out;
+        }
+        .drop-zone {
+            border: 3px dashed #cbd5e1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            transition: background-color 0.2s, border-color 0.2s;
+            width: 100%;
+            height: 100%;
+        }
+        .drop-zone.hover {
+            border-color: #f59e0b;
+            background-color: #fef3c7;
+        }
+        .drop-zone.filled {
+            border-color: #4ade80;
+            background-color: #dcfce7;
+        }
+        .shape-svg {
+            width: 70%;
+            height: 70%;
+        }
+        .shape-svg svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+        #win-message {
+            animation: bounceIn 0.8s;
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-sky-100 flex flex-col items-center justify-center min-h-screen p-4 overflow-hidden">
+
+    <div class="text-center mb-6">
+        <h1 class="text-4xl md:text-5xl text-sky-700">Formas Lógicas</h1>
+        <h2 id="level-indicator" class="text-2xl md:text-3xl text-sky-500 mt-2">Fase 1</h2>
+    </div>
+
+    <div id="game-container" class="relative w-full max-w-2xl aspect-video bg-white rounded-2xl shadow-lg p-4 flex gap-4">
+        <!-- Áreas das formas e das silhuetas serão geradas pelo JavaScript -->
+        <div id="shapes-area" class="relative w-1/3 h-full rounded-lg bg-gray-50"></div>
+        <div id="zones-area" class="w-2/3 h-full grid gap-2"></div>
+    </div>
+
+    <!-- Mensagem de Vitória -->
+    <div id="win-message" class="absolute inset-0 bg-black bg-opacity-50 flex-col items-center justify-center text-center hidden">
+        <div class="bg-white p-8 rounded-2xl shadow-xl">
+            <h2 id="win-title" class="text-5xl text-yellow-500 mb-4">Parabéns!</h2>
+            <p id="win-subtitle" class="text-xl text-gray-600 mb-6">Você completou a fase!</p>
+            <button id="next-level-button" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-full text-2xl transition-transform transform hover:scale-105">
+                Próxima Fase
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÃO DO JOGO ---
+        const gameContainer = document.getElementById('game-container');
+        const shapesArea = document.getElementById('shapes-area');
+        const zonesArea = document.getElementById('zones-area');
+        const winMessage = document.getElementById('win-message');
+        const nextLevelButton = document.getElementById('next-level-button');
+        const levelIndicator = document.getElementById('level-indicator');
+        const winTitle = document.getElementById('win-title');
+        const winSubtitle = document.getElementById('win-subtitle');
+
+        const ALL_SHAPES = {
+            square: { id: 'square', color: 'text-red-500', svg: `<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="8" fill="currentColor"/></svg>` },
+            circle: { id: 'circle', color: 'text-blue-500', svg: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="currentColor"/></svg>` },
+            triangle: { id: 'triangle', color: 'text-yellow-400', svg: `<svg viewBox="0 0 100 100"><polygon points="50,0 100,100 0,100" fill="currentColor"/></svg>` },
+            star: { id: 'star', color: 'text-green-500', svg: `<svg viewBox="0 0 100 100"><polygon points="50,0 61,35 98,35 68,57 79,91 50,70 21,91 32,57 2,35 39,35" fill="currentColor"/></svg>` },
+            pentagon: { id: 'pentagon', color: 'text-purple-500', svg: `<svg viewBox="0 0 100 100"><polygon points="50,0 100,38 81,100 19,100 0,38" fill="currentColor"/></svg>` },
+            hexagon: { id: 'hexagon', color: 'text-pink-500', svg: `<svg viewBox="0 0 100 100"><polygon points="25,0 75,0 100,50 75,100 25,100 0,50" fill="currentColor"/></svg>` },
+            heart: { id: 'heart', color: 'text-red-600', svg: `<svg viewBox="0 0 100 87.5"><path d="M50 22.5C25 0 0 12.5 0 37.5S25 87.5 50 87.5 100 62.5 100 37.5 75 0 50 22.5z" fill="currentColor"/></svg>` },
+            cross: { id: 'cross', color: 'text-indigo-500', svg: `<svg viewBox="0 0 100 100"><polygon points="30,0 70,0 70,30 100,30 100,70 70,70 70,100 30,100 30,70 0,70 0,30 30,30" fill="currentColor"/></svg>` },
+            arrow: { id: 'arrow', color: 'text-orange-500', svg: `<svg viewBox="0 0 100 100"><polygon points="0,30 60,30 60,0 100,50 60,100 60,70 0,70" fill="currentColor"/></svg>`},
+            crescent: { id: 'crescent', color: 'text-yellow-500', svg: `<svg viewBox="0 0 100 100"><path d="M50 0 A 50 50 0 1 0 50 100 A 40 40 0 1 1 50 0 Z" fill="currentColor"/></svg>`}
+        };
+
+        const LEVELS = [
+            { level: 1, shapes: ['square', 'circle'], grid: 'grid-cols-2 grid-rows-1' },
+            { level: 2, shapes: ['square', 'circle', 'triangle'], grid: 'grid-cols-3 grid-rows-1' },
+            { level: 3, shapes: ['square', 'circle', 'triangle', 'star'], grid: 'grid-cols-2 grid-rows-2' },
+            { level: 4, shapes: ['triangle', 'star', 'pentagon', 'cross'], grid: 'grid-cols-2 grid-rows-2' },
+            { level: 5, shapes: ['circle', 'pentagon', 'hexagon', 'heart'], grid: 'grid-cols-2 grid-rows-2' },
+            { level: 6, shapes: ['square', 'star', 'hexagon', 'arrow', 'crescent'], grid: 'grid-cols-3 grid-rows-2' },
+            { level: 7, shapes: ['heart', 'cross', 'arrow', 'triangle', 'circle', 'pentagon'], grid: 'grid-cols-3 grid-rows-2' },
+            { level: 8, shapes: ['square', 'circle', 'triangle', 'star', 'pentagon', 'hexagon', 'heart'], grid: 'grid-cols-4 grid-rows-2' },
+            { level: 9, shapes: ['cross', 'arrow', 'crescent', 'star', 'pentagon', 'hexagon', 'heart', 'triangle'], grid: 'grid-cols-4 grid-rows-2' },
+            { level: 10, shapes: Object.keys(ALL_SHAPES), grid: 'grid-cols-5 grid-rows-2' }
+        ];
+
+        let currentLevel = 0;
+        let activeShape = null;
+        let startX, startY;
+        let matchedCount = 0;
+
+        function loadLevel(levelIndex) {
+            currentLevel = levelIndex;
+            const levelData = LEVELS[levelIndex];
+
+            // Limpa o estado anterior
+            gameContainer.querySelectorAll('.shape').forEach(s => s.remove());
+            zonesArea.innerHTML = '';
+            winMessage.classList.add('hidden');
+            winMessage.classList.remove('flex');
+            matchedCount = 0;
+
+            levelIndicator.textContent = `Fase ${levelData.level}`;
+            zonesArea.className = `w-2/3 h-full grid gap-2 ${levelData.grid}`;
+            
+            const shapesForLevel = levelData.shapes.map(id => ALL_SHAPES[id]);
+            const shuffledShapes = shuffleArray([...shapesForLevel]);
+            const shuffledZones = shuffleArray([...shapesForLevel]);
+
+            shuffledShapes.forEach(createShape);
+            shuffledZones.forEach(createDropZone);
+            
+            requestAnimationFrame(positionShapesRandomly);
+        }
+        
+        function positionShapesRandomly() {
+            const shapes = shapesArea.querySelectorAll('.shape');
+            const areaRect = shapesArea.getBoundingClientRect();
+
+            shapes.forEach(shape => {
+                const randomTop = Math.random() * (areaRect.height - shape.offsetHeight);
+                const randomLeft = Math.random() * (areaRect.width - shape.offsetWidth);
+                shape.style.top = `${randomTop}px`;
+                shape.style.left = `${randomLeft}px`;
+                shape.dataset.initialTop = shape.style.top;
+                shape.dataset.initialLeft = shape.style.left;
+            });
+        }
+
+        function createShape(shapeData) {
+            const shape = document.createElement('div');
+            shape.id = `shape-${shapeData.id}`;
+            shape.className = `shape ${shapeData.color}`;
+            shape.innerHTML = `<div class="shape-svg">${shapeData.svg}</div>`;
+            shape.dataset.shapeId = shapeData.id;
+            shapesArea.appendChild(shape);
+
+            shape.addEventListener('mousedown', startDrag);
+            shape.addEventListener('touchstart', startDrag, { passive: false });
+        }
+
+        function createDropZone(shapeData) {
+            const zone = document.createElement('div');
+            zone.className = 'drop-zone';
+            zone.dataset.zoneId = shapeData.id;
+            zone.innerHTML = `<div class="shape-svg text-gray-300">${shapeData.svg}</div>`;
+            zonesArea.appendChild(zone);
+        }
+
+        function startDrag(e) {
+            e.preventDefault();
+            const shape = e.target.closest('.shape');
+            if (shape.classList.contains('matched')) return;
+
+            activeShape = shape;
+            activeShape.classList.add('dragging');
+            
+            const event = e.type === 'touchstart' ? e.touches[0] : e;
+            const rect = activeShape.getBoundingClientRect();
+            const containerRect = gameContainer.getBoundingClientRect();
+
+            startX = event.clientX - rect.left;
+            startY = event.clientY - rect.top;
+
+            // Move a forma para o container principal para sobrepor tudo e ajusta posição
+            const initialLeft = rect.left - containerRect.left;
+            const initialTop = rect.top - containerRect.top;
+            activeShape.style.left = `${initialLeft}px`;
+            activeShape.style.top = `${initialTop}px`;
+            gameContainer.appendChild(activeShape);
+
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('touchmove', drag, { passive: false });
+            document.addEventListener('mouseup', endDrag);
+            document.addEventListener('touchend', endDrag);
+        }
+
+        function drag(e) {
+            if (!activeShape) return;
+            e.preventDefault();
+
+            const event = e.type === 'touchmove' ? e.touches[0] : e;
+            const containerRect = gameContainer.getBoundingClientRect();
+            
+            let newX = event.clientX - containerRect.left - startX;
+            let newY = event.clientY - containerRect.top - startY;
+
+            // Limita o movimento da peça para dentro do container
+            newX = Math.max(0, Math.min(newX, containerRect.width - activeShape.offsetWidth));
+            newY = Math.max(0, Math.min(newY, containerRect.height - activeShape.offsetHeight));
+
+            activeShape.style.left = `${newX}px`;
+            activeShape.style.top = `${newY}px`;
+            
+            checkHover(event.clientX, event.clientY);
+        }
+        
+        function checkHover(clientX, clientY) {
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                 const rect = zone.getBoundingClientRect();
+                 if (!zone.classList.contains('filled') && clientX > rect.left && clientX < rect.right && clientY > rect.top && clientY < rect.bottom) {
+                    zone.classList.add('hover');
+                 } else {
+                    zone.classList.remove('hover');
+                 }
+            });
+        }
+
+        function endDrag(e) {
+            if (!activeShape) return;
+            activeShape.classList.remove('dragging');
+
+            const event = e.type === 'touchend' ? e.changedTouches[0] : e;
+            const dropZone = getDropZoneAt(event.clientX, event.clientY);
+
+            if (dropZone && !dropZone.classList.contains('filled') && dropZone.dataset.zoneId === activeShape.dataset.shapeId) {
+                handleCorrectMatch(dropZone);
+            } else {
+                resetShapePosition();
+            }
+            
+            document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('hover'));
+            activeShape = null;
+            
+            document.removeEventListener('mousemove', drag);
+            document.removeEventListener('touchmove', drag);
+            document.removeEventListener('mouseup', endDrag);
+            document.removeEventListener('touchend', endDrag);
+        }
+
+        function getDropZoneAt(x, y) {
+            const dropZones = document.querySelectorAll('.drop-zone');
+            for (const zone of dropZones) {
+                const rect = zone.getBoundingClientRect();
+                if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+                    return zone;
+                }
+            }
+            return null;
+        }
+
+        function handleCorrectMatch(dropZone) {
+            dropZone.classList.add('filled');
+            
+            const zoneRect = dropZone.getBoundingClientRect();
+            const containerRect = gameContainer.getBoundingClientRect();
+            
+            const finalX = zoneRect.left - containerRect.left + (dropZone.offsetWidth - activeShape.offsetWidth) / 2;
+            const finalY = zoneRect.top - containerRect.top + (dropZone.offsetHeight - activeShape.offsetHeight) / 2;
+            
+            activeShape.style.left = `${finalX}px`;
+            activeShape.style.top = `${finalY}px`;
+            activeShape.classList.add('matched');
+            
+            matchedCount++;
+            if (matchedCount === LEVELS[currentLevel].shapes.length) {
+                showWinMessage();
+            }
+        }
+
+        function resetShapePosition() {
+            shapesArea.appendChild(activeShape);
+            activeShape.style.left = activeShape.dataset.initialLeft;
+            activeShape.style.top = activeShape.dataset.initialTop;
+        }
+
+        function showWinMessage() {
+            setTimeout(() => {
+                if (currentLevel < LEVELS.length - 1) {
+                    winTitle.textContent = `Fase ${LEVELS[currentLevel].level} Completa!`;
+                    winSubtitle.textContent = "Vamos para a próxima!";
+                    nextLevelButton.textContent = "Próxima Fase";
+                } else {
+                    winTitle.textContent = "Parabéns!";
+                    winSubtitle.textContent = "Você zerou o jogo!";
+                    nextLevelButton.textContent = "Jogar de Novo";
+                }
+                winMessage.classList.remove('hidden');
+                winMessage.classList.add('flex');
+            }, 500);
+        }
+        
+        function handleNextLevelClick() {
+            if (currentLevel < LEVELS.length - 1) {
+                loadLevel(currentLevel + 1);
+            } else {
+                loadLevel(0); // Reinicia o jogo
+            }
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        nextLevelButton.addEventListener('click', handleNextLevelClick);
+        window.onload = () => loadLevel(0);
+        window.onresize = () => loadLevel(currentLevel);
+
+    </script>
+</body>
+</html>
+
