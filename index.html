@@ -73,7 +73,7 @@
         <h2 id="level-indicator" class="text-2xl md:text-3xl text-sky-500 mt-2">Fase 1</h2>
     </div>
 
-    <div id="game-container" class="relative w-full max-w-2xl aspect-video bg-white rounded-2xl shadow-lg p-4 flex gap-4">
+    <div id="game-container" class="relative w-full max-w-4xl aspect-[4/3] md:aspect-video bg-white rounded-2xl shadow-lg p-4 flex gap-4">
         <!-- Áreas das formas e das silhuetas serão geradas pelo JavaScript -->
         <div id="shapes-area" class="relative w-1/3 h-full rounded-lg bg-gray-50"></div>
         <div id="zones-area" class="w-2/3 h-full grid gap-2"></div>
@@ -101,7 +101,8 @@
         const winTitle = document.getElementById('win-title');
         const winSubtitle = document.getElementById('win-subtitle');
 
-        const ALL_SHAPES = {
+        const ALL_ITEMS = {
+            // Formas
             square: { id: 'square', color: 'text-red-500', svg: `<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="8" fill="currentColor"/></svg>` },
             circle: { id: 'circle', color: 'text-blue-500', svg: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="currentColor"/></svg>` },
             triangle: { id: 'triangle', color: 'text-yellow-400', svg: `<svg viewBox="0 0 100 100"><polygon points="50,0 100,100 0,100" fill="currentColor"/></svg>` },
@@ -111,20 +112,52 @@
             heart: { id: 'heart', color: 'text-red-600', svg: `<svg viewBox="0 0 100 87.5"><path d="M50 22.5C25 0 0 12.5 0 37.5S25 87.5 50 87.5 100 62.5 100 37.5 75 0 50 22.5z" fill="currentColor"/></svg>` },
             cross: { id: 'cross', color: 'text-indigo-500', svg: `<svg viewBox="0 0 100 100"><polygon points="30,0 70,0 70,30 100,30 100,70 70,70 70,100 30,100 30,70 0,70 0,30 30,30" fill="currentColor"/></svg>` },
             arrow: { id: 'arrow', color: 'text-orange-500', svg: `<svg viewBox="0 0 100 100"><polygon points="0,30 60,30 60,0 100,50 60,100 60,70 0,70" fill="currentColor"/></svg>`},
-            crescent: { id: 'crescent', color: 'text-yellow-500', svg: `<svg viewBox="0 0 100 100"><path d="M50 0 A 50 50 0 1 0 50 100 A 40 40 0 1 1 50 0 Z" fill="currentColor"/></svg>`}
+            crescent: { id: 'crescent', color: 'text-yellow-500', svg: `<svg viewBox="0 0 100 100"><path d="M50 0 A 50 50 0 1 0 50 100 A 40 40 0 1 1 50 0 Z" fill="currentColor"/></svg>`},
+            // Animais
+            cat: { id: 'cat', color: 'text-gray-600', svg: `<svg viewBox="0 0 100 100"><path d="M50 10 C 20 10, 20 40, 50 40 S 80 10, 50 10 M15 50 C 15 65, 30 70, 50 70 S 85 65, 85 50 C 85 30, 70 25, 50 25 S 15 30, 15 50 M10 10 L 30 30 M90 10 L 70 30 M30 55 L 0 50 M70 55 L 100 50 M30 60 L 0 70 M70 60 L 100 70 M50 75 L 50 90 M40 85 L 60 85" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round"/></svg>` },
+            dog: { id: 'dog', color: 'text-yellow-800', svg: `<svg viewBox="0 0 100 100"><path d="M50 15 C 25 15, 20 45, 50 45 S 75 15, 50 15 M15 30 C 5 50, 20 80, 40 70 M85 30 C 95 50, 80 80, 60 70 M50 50 C 45 60, 55 60, 50 50 M50 60 L 50 70 M40 65 H 60" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`},
+            fish: { id: 'fish', color: 'text-cyan-500', svg: `<svg viewBox="0 0 100 100"><path d="M10 50 C 40 20, 70 20, 90 50 C 70 80, 40 80, 10 50 M90 50 L 100 40 L 100 60 Z M30 45 a 5 5 0 1 1 0 10 a 5 5 0 1 1 0 -10" fill="currentColor"/></svg>` },
+            bird: { id: 'bird', color: 'text-sky-400', svg: `<svg viewBox="0 0 100 100"><path d="M10 50 C 20 30, 40 30, 50 40 C 60 30, 80 30, 90 50 M30 50 C 10 70, 40 80, 50 60 C 60 80, 90 70, 70 50" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round"/></svg>` },
+            lion: { id: 'lion', color: 'text-amber-600', svg: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="35" stroke="currentColor" stroke-width="6" fill="none"/><path d="M50 20 V0 M50 80 V100 M20 50 H0 M80 50 H100 M30 30 L15 15 M70 30 L85 15 M30 70 L15 85 M70 70 L85 85 M40 45 a 5 5 0 1 1 0 10 a 5 5 0 1 1 0 -10 M60 45 a 5 5 0 1 1 0 10 a 5 5 0 1 1 0 -10 M50 55 v 10 m -10 0 h 20" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round"/></svg>` },
+             // Objetos
+            house: { id: 'house', color: 'text-stone-600', svg: `<svg viewBox="0 0 100 100"><polygon points="50,0 100,40 100,100 0,100 0,40" fill="currentColor"/><rect x="35" y="60" width="30" height="40" fill="white"/></svg>` },
+            car: { id: 'car', color: 'text-teal-500', svg: `<svg viewBox="0 0 100 60"><rect x="0" y="20" width="100" height="20" rx="10" fill="currentColor"/><rect x="20" y="0" width="60" height="25" fill="currentColor"/><circle cx="25" cy="50" r="10" fill="white"/><circle cx="75" cy="50" r="10" fill="white"/></svg>` },
+            apple: { id: 'apple', color: 'text-lime-500', svg: `<svg viewBox="0 0 100 100"><path d="M50 20 C 80 20, 95 40, 95 60 C 95 85, 75 100, 50 100 S 5 85, 5 60 C 5 40, 20 20, 50 20 M 50 20 C 40 10, 60 10, 50 0" stroke="currentColor" stroke-width="6" fill="currentColor" stroke-linecap="round"/></svg>` },
+            tree: { id: 'tree', color: 'text-emerald-700', svg: `<svg viewBox="0 0 100 100"><rect x="40" y="70" width="20" height="30" fill="brown"/><circle cx="50" cy="45" r="35" fill="currentColor"/></svg>` },
+            sun: { id: 'sun', color: 'text-yellow-300', svg: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="25" fill="currentColor"/><path d="M50 15 V0 M50 85 V100 M15 50 H0 M85 50 H100 M30 30 L15 15 M70 30 L85 15 M30 70 L15 85 M70 70 L85 85" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round"/></svg>` }
         };
 
         const LEVELS = [
-            { level: 1, shapes: ['square', 'circle'], grid: 'grid-cols-2 grid-rows-1' },
-            { level: 2, shapes: ['square', 'circle', 'triangle'], grid: 'grid-cols-3 grid-rows-1' },
-            { level: 3, shapes: ['square', 'circle', 'triangle', 'star'], grid: 'grid-cols-2 grid-rows-2' },
-            { level: 4, shapes: ['triangle', 'star', 'pentagon', 'cross'], grid: 'grid-cols-2 grid-rows-2' },
-            { level: 5, shapes: ['circle', 'pentagon', 'hexagon', 'heart'], grid: 'grid-cols-2 grid-rows-2' },
-            { level: 6, shapes: ['square', 'star', 'hexagon', 'arrow', 'crescent'], grid: 'grid-cols-3 grid-rows-2' },
-            { level: 7, shapes: ['heart', 'cross', 'arrow', 'triangle', 'circle', 'pentagon'], grid: 'grid-cols-3 grid-rows-2' },
-            { level: 8, shapes: ['square', 'circle', 'triangle', 'star', 'pentagon', 'hexagon', 'heart'], grid: 'grid-cols-4 grid-rows-2' },
-            { level: 9, shapes: ['cross', 'arrow', 'crescent', 'star', 'pentagon', 'hexagon', 'heart', 'triangle'], grid: 'grid-cols-4 grid-rows-2' },
-            { level: 10, shapes: Object.keys(ALL_SHAPES), grid: 'grid-cols-5 grid-rows-2' }
+            { level: 1, items: ['square', 'circle'], grid: 'grid-cols-2 grid-rows-1' },
+            { level: 2, items: ['square', 'circle', 'triangle'], grid: 'grid-cols-3 grid-rows-1' },
+            { level: 3, items: ['square', 'circle', 'triangle', 'star'], grid: 'grid-cols-2 grid-rows-2' },
+            { level: 4, items: ['triangle', 'star', 'pentagon', 'cross'], grid: 'grid-cols-2 grid-rows-2' },
+            { level: 5, items: ['circle', 'pentagon', 'hexagon', 'heart'], grid: 'grid-cols-2 grid-rows-2' },
+            { level: 6, items: ['square', 'star', 'hexagon', 'arrow', 'crescent'], grid: 'grid-cols-3 grid-rows-2' },
+            { level: 7, items: ['heart', 'cross', 'arrow', 'triangle', 'circle', 'pentagon'], grid: 'grid-cols-3 grid-rows-2' },
+            { level: 8, items: ['cat', 'dog', 'square', 'circle'], grid: 'grid-cols-2 grid-rows-2' },
+            { level: 9, items: ['fish', 'bird', 'triangle', 'star', 'heart'], grid: 'grid-cols-3 grid-rows-2' },
+            { level: 10, items: ['lion', 'cat', 'dog', 'pentagon', 'hexagon', 'arrow'], grid: 'grid-cols-3 grid-rows-2' },
+            { level: 11, items: ['house', 'car', 'circle', 'square'], grid: 'grid-cols-2 grid-rows-2' },
+            { level: 12, items: ['apple', 'tree', 'sun', 'triangle', 'star'], grid: 'grid-cols-3 grid-rows-2' },
+            { level: 13, items: ['cat', 'dog', 'house', 'car', 'star', 'heart'], grid: 'grid-cols-3 grid-rows-2' },
+            { level: 14, items: ['fish', 'bird', 'lion', 'apple', 'tree', 'sun'], grid: 'grid-cols-3 grid-rows-2' },
+            { level: 15, items: ['square', 'circle', 'triangle', 'star', 'pentagon', 'hexagon', 'heart'], grid: 'grid-cols-4 grid-rows-2' },
+            { level: 16, items: ['cat', 'dog', 'fish', 'bird', 'lion', 'cross', 'arrow'], grid: 'grid-cols-4 grid-rows-2' },
+            { level: 17, items: ['house', 'car', 'apple', 'tree', 'sun', 'crescent', 'hexagon'], grid: 'grid-cols-4 grid-rows-2' },
+            { level: 18, items: ['cat', 'house', 'dog', 'car', 'fish', 'tree', 'bird', 'apple'], grid: 'grid-cols-4 grid-rows-2' },
+            { level: 19, items: ['lion', 'sun', 'star', 'triangle', 'arrow', 'pentagon', 'crescent'], grid: 'grid-cols-4 grid-rows-2' },
+            { level: 20, items: ['square', 'circle', 'triangle', 'star', 'cat', 'dog', 'fish', 'bird'], grid: 'grid-cols-4 grid-rows-2' },
+            { level: 21, items: ['pentagon', 'hexagon', 'heart', 'cross', 'house', 'car', 'apple', 'tree'], grid: 'grid-cols-4 grid-rows-2' },
+            { level: 22, items: ['arrow', 'crescent', 'lion', 'sun', 'bird', 'fish', 'dog', 'cat'], grid: 'grid-cols-4 grid-rows-2' },
+            { level: 23, items: ['square', 'circle', 'triangle', 'star', 'pentagon', 'hexagon', 'heart', 'cross', 'arrow'], grid: 'grid-cols-3 grid-rows-3' },
+            { level: 24, items: ['cat', 'dog', 'fish', 'bird', 'lion', 'house', 'car', 'apple', 'tree'], grid: 'grid-cols-3 grid-rows-3' },
+            { level: 25, items: ['sun', 'square', 'cat', 'circle', 'house', 'dog', 'triangle', 'car', 'fish'], grid: 'grid-cols-3 grid-rows-3' },
+            { level: 26, items: ['star', 'bird', 'apple', 'pentagon', 'lion', 'tree', 'hexagon', 'arrow', 'crescent'], grid: 'grid-cols-3 grid-rows-3' },
+            { level: 27, items: ['heart', 'cross', 'square', 'cat', 'dog', 'house', 'car', 'fish', 'bird', 'apple'], grid: 'grid-cols-5 grid-rows-2' },
+            { level: 28, items: ['lion', 'tree', 'sun', 'triangle', 'star', 'pentagon', 'hexagon', 'heart', 'cross', 'arrow'], grid: 'grid-cols-5 grid-rows-2' },
+            { level: 29, items: ['crescent', 'cat', 'dog', 'fish', 'bird', 'lion', 'house', 'car', 'apple', 'tree', 'sun'], grid: 'grid-cols-4 grid-rows-3' },
+            { level: 30, items: Object.keys(ALL_ITEMS), grid: 'grid-cols-5 grid-rows-3' }
         ];
 
         let currentLevel = 0;
@@ -146,11 +179,11 @@
             levelIndicator.textContent = `Fase ${levelData.level}`;
             zonesArea.className = `w-2/3 h-full grid gap-2 ${levelData.grid}`;
             
-            const shapesForLevel = levelData.shapes.map(id => ALL_SHAPES[id]);
-            const shuffledShapes = shuffleArray([...shapesForLevel]);
-            const shuffledZones = shuffleArray([...shapesForLevel]);
+            const itemsForLevel = levelData.items.map(id => ALL_ITEMS[id]);
+            const shuffledItems = shuffleArray([...itemsForLevel]);
+            const shuffledZones = shuffleArray([...itemsForLevel]);
 
-            shuffledShapes.forEach(createShape);
+            shuffledItems.forEach(createShape);
             shuffledZones.forEach(createDropZone);
             
             requestAnimationFrame(positionShapesRandomly);
@@ -161,32 +194,34 @@
             const areaRect = shapesArea.getBoundingClientRect();
 
             shapes.forEach(shape => {
-                const randomTop = Math.random() * (areaRect.height - shape.offsetHeight);
-                const randomLeft = Math.random() * (areaRect.width - shape.offsetWidth);
-                shape.style.top = `${randomTop}px`;
-                shape.style.left = `${randomLeft}px`;
-                shape.dataset.initialTop = shape.style.top;
-                shape.dataset.initialLeft = shape.style.left;
+                if (areaRect.height > shape.offsetHeight && areaRect.width > shape.offsetWidth) {
+                    const randomTop = Math.random() * (areaRect.height - shape.offsetHeight);
+                    const randomLeft = Math.random() * (areaRect.width - shape.offsetWidth);
+                    shape.style.top = `${randomTop}px`;
+                    shape.style.left = `${randomLeft}px`;
+                    shape.dataset.initialTop = shape.style.top;
+                    shape.dataset.initialLeft = shape.style.left;
+                }
             });
         }
 
-        function createShape(shapeData) {
+        function createShape(itemData) {
             const shape = document.createElement('div');
-            shape.id = `shape-${shapeData.id}`;
-            shape.className = `shape ${shapeData.color}`;
-            shape.innerHTML = `<div class="shape-svg">${shapeData.svg}</div>`;
-            shape.dataset.shapeId = shapeData.id;
+            shape.id = `shape-${itemData.id}`;
+            shape.className = `shape ${itemData.color}`;
+            shape.innerHTML = `<div class="shape-svg">${itemData.svg}</div>`;
+            shape.dataset.shapeId = itemData.id;
             shapesArea.appendChild(shape);
 
             shape.addEventListener('mousedown', startDrag);
             shape.addEventListener('touchstart', startDrag, { passive: false });
         }
 
-        function createDropZone(shapeData) {
+        function createDropZone(itemData) {
             const zone = document.createElement('div');
             zone.className = 'drop-zone';
-            zone.dataset.zoneId = shapeData.id;
-            zone.innerHTML = `<div class="shape-svg text-gray-300">${shapeData.svg}</div>`;
+            zone.dataset.zoneId = itemData.id;
+            zone.innerHTML = `<div class="shape-svg text-gray-300">${itemData.svg}</div>`;
             zonesArea.appendChild(zone);
         }
 
@@ -205,7 +240,6 @@
             startX = event.clientX - rect.left;
             startY = event.clientY - rect.top;
 
-            // Move a forma para o container principal para sobrepor tudo e ajusta posição
             const initialLeft = rect.left - containerRect.left;
             const initialTop = rect.top - containerRect.top;
             activeShape.style.left = `${initialLeft}px`;
@@ -228,7 +262,6 @@
             let newX = event.clientX - containerRect.left - startX;
             let newY = event.clientY - containerRect.top - startY;
 
-            // Limita o movimento da peça para dentro do container
             newX = Math.max(0, Math.min(newX, containerRect.width - activeShape.offsetWidth));
             newY = Math.max(0, Math.min(newY, containerRect.height - activeShape.offsetHeight));
 
@@ -296,7 +329,7 @@
             activeShape.classList.add('matched');
             
             matchedCount++;
-            if (matchedCount === LEVELS[currentLevel].shapes.length) {
+            if (matchedCount === LEVELS[currentLevel].items.length) {
                 showWinMessage();
             }
         }
